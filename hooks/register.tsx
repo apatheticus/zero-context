@@ -430,6 +430,16 @@ export const register: Register = (on, options) => {
     return { text: USAGE }
   })
 
+  // Each plugin draws a row of its own; this orders them: Zero Progress's bar just above the meter.
+  on('ui.render', { component: 'AbovePromptList' }, async ($, e, next) => {
+    const bar = e.props.rows.findIndex(r => r.plugin === 'zero-progress')
+    const meter = e.props.rows.findIndex(r => r.plugin === 'zero-context')
+    if (meter < 0 || bar < meter) return next(e)
+    const rows = [...e.props.rows]
+    rows.splice(meter, 0, ...rows.splice(bar, 1))
+    return next({ ...e, props: { ...e.props, rows } })
+  }).catch(($, e, next) => next(e))
+
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (e.props.hasSurvey) return next(e)
     // Whatever draws beneath (Zero Progress's bar) stays, above this row.

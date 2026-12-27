@@ -29,7 +29,7 @@ npx -y -p typescript@5.6.3 tsc -p .
 4. Update the installed copy: `claude plugin marketplace update zero-context`, then `claude plugin update zero-context@zero-context`.
 
 ## Gotchas
-- The band is one instance. Draw `await next(e)` above the row, or another mod's row vanishes.
+- Each plugin's `AbovePrompt` is its own row, in chain order. The `AbovePromptList` hook puts Zero Progress's row above ours; it may only reorder the rows it was handed.
 - The terminal has no `Svg` element. Guard desktop drawing with `e.surface === 'desktop' && 'Svg' in ui`.
 - Render hooks only read. `confirm` wears off from a `$.clock.after` callback, never while drawing.
 - `session.measure` fires when a main turn ends (and on a rate-limit tick), never mid-turn. The `turn.step` hook keeps the meter live through a long turn; skip steps with an `agentId`.

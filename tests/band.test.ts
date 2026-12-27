@@ -275,20 +275,29 @@ for (const [name, over] of STALE) {
   })
 }
 
-test('a lower hook keeps its row, drawn above the context row', async ($, on) => {
-  // Registered first, so it stands above the kit's empty Box: the plugin's `next` reaches it.
-  on('ui.render', { component: 'AbovePrompt' }, async () => ({ type: 'Box', children: [{ type: 'Text', children: ['Progress row'] }] }) as never)
-  core(on)
-  await start($)
-  await measure($, 142_000)
-  for (const surface of SURFACES) {
-    const ui = await mount($, surface)
-    const text = await drawn(ui)
-    expect(text).toContain('Progress row')
-    expect(text.indexOf('Progress row')).toBeLessThan(text.indexOf('context-compact'))
+// What core is asked to stack, for rows that settled in this order.
+const ORDERS: [string[], string[]][] = [
+  [['zero-context', 'zero-progress'], ['zero-progress', 'zero-context']],
+  [['zero-progress', 'zero-context'], ['zero-progress', 'zero-context']],
+  [['other', 'zero-context', 'another', 'zero-progress'], ['other', 'zero-progress', 'zero-context', 'another']],
+  [['other', 'zero-context'], ['other', 'zero-context']],
+  [['other', 'zero-progress'], ['other', 'zero-progress']],
+]
+
+for (const [settled, stacked] of ORDERS) {
+  test(`rows ${settled.join(', ')} stack as ${stacked.join(', ')}`, async ($, on) => {
+    const seen: string[][] = []
+    on('ui.render', { component: 'AbovePromptList' }, async (_$, e) => {
+      seen.push(e.props.rows.map(r => r.plugin))
+      return { type: 'Box' } as never
+    })
+    core(on)
+    const rows = settled.map(plugin => ({ plugin, tree: { type: 'Box', children: [{ type: 'Text', children: [plugin] }] } }))
+    const ui = await $.ui.mount({ plugin: 'zero-context', surface: 'terminal', component: 'AbovePromptList', props: props({ rows }) } as never)
     await ui.unmount()
-  }
-})
+    expect(seen.at(-1)).toEqual(stacked)
+  })
+}
 
 test('a survey gets the band to itself', async ($, on) => {
   core(on)

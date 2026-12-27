@@ -56,7 +56,7 @@ While a turn runs the buttons draw dim, and a press only says to wait.
 
 ## With Zero Progress
 
-Both mods draw in the band above the prompt. Each draws what sits beneath it, then its own row, so Zero Progress's bar shows above the meter. That needs Zero Progress with the stacking change.
+Both mods draw in the band above the prompt. Claude Code gives each mod its own row, and Zero Context orders them so Zero Progress's bar shows just above the meter.
 
 ## Notes
 
