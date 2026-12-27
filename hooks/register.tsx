@@ -283,13 +283,16 @@ async function handoff($: EngineInterface): Promise<string> {
     const text = r.text.trim()
     const title = titleOf(text)
     const at = await $.clock.now()
-    const [cwd, sessionId, model, home, c] = await Promise.all([
+    const [cwd, sessionId, model, unixHome, winHome, c] = await Promise.all([
       $.session.cwd(),
       $.session.id(),
       $.session.model(),
       $.env.get('HOME'),
+      $.env.get('USERPROFILE'),
       read($, ctx),
     ])
+    // Windows sets USERPROFILE, not HOME. The plugin's own folder is replaced on update, so it comes last.
+    const home = unixHome || winHome
     const dir = home ? `${home}/.claude/zero-context/handoffs` : `${$.plugin.root}/.handoffs`
     const file = `${dir}/${stamp(at)}-${slug(title)}.md`
     await $.fs.write(file, handoffFile({ cwd, sessionId, model, tokens: c?.tokens, window: c?.window, at }, text))

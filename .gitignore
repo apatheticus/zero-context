@@ -8,5 +8,5 @@ node_modules/
 # Per-person Claude Code settings.
 .claude/settings.local.json
 
-# Handoff notes, when HOME is unset.
+# Handoff notes, when HOME and USERPROFILE are unset.
 .handoffs/

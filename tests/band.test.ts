@@ -7,6 +7,9 @@ const HOME = '/home/t'
 const CWD = '/work/app'
 const NOW = 1_000_000_000
 
+// On Windows the engine hands paths on with backslashes.
+const slashed = (path = ''): string => path.replace(/\\/g, '/')
+
 const props = (over: Record<string, unknown> = {}) => ({ bodyColumns: 120, hasSurvey: false, isWorking: false, maxRows: 10, ...over })
 
 const mount = ($: Engine, surface: (typeof SURFACES)[number], over: Record<string, unknown> = {}) =>
@@ -18,10 +21,10 @@ const drawn = async (ui: { drawn: () => Promise<unknown> }): Promise<string> => 
 type World = { clock: ReturnType<typeof mock.clock>; isHeadless: boolean; stepTokens: number; toasts: string[]; commands: string[]; compacts: string[]; writes: { path: string; text: string }[] }
 
 // The engine's side of each call the plugin makes: what core would answer.
-const core = (on: On, store: Record<string, unknown> = {}): World => {
+const core = (on: On, store: Record<string, unknown> = {}, env: Record<string, string> = { HOME }): World => {
   const w: World = { clock: mock.clock(on, { now: NOW }), isHeadless: false, stepTokens: 0, toasts: [], commands: [], compacts: [], writes: [] }
   mock.store(on, store)
-  mock.env(on, { HOME })
+  mock.env(on, env)
   on('ui.render', async () => ({ type: 'Box' }) as never)
   on('ui.toast', async (_$, e) => {
     w.toasts.push(e.text)
@@ -200,7 +203,7 @@ test('Handoff writes the note, clears, and loads it into the cleared session', a
   await ui.unmount()
 
   expect(w.writes).toHaveLength(1)
-  expect(w.writes[0]?.path).toContain(`${HOME}/.claude/zero-context/handoffs/`)
+  expect(slashed(w.writes[0]?.path)).toContain(`${HOME}/.claude/zero-context/handoffs/`)
   expect(w.writes[0]?.path).toContain('fix-the-login-bug.md')
   expect(w.writes[0]?.text).toContain(`- cwd: ${CWD}`)
   expect(w.writes[0]?.text).toContain('Run the auth tests.')
@@ -211,6 +214,18 @@ test('Handoff writes the note, clears, and loads it into the cleared session', a
   // Loaded once: a second clear carries nothing.
   const again = await $.classic.SessionStart({ source: 'clear' } as never)
   expect(again.additionalContext ?? []).toEqual([])
+})
+
+test('without HOME, as on Windows, the note goes under USERPROFILE', async ($, on) => {
+  const w = core(on, {}, { USERPROFILE: 'C:\\Users\\t' })
+  on('model.fork', async () => ({ value: { isAnswered: true, text: '# Fix the login bug', usage: { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } }) as never)
+  await start($)
+  const ui = await mount($, 'terminal')
+  await ui.press({ key: 'context-handoff' })
+  await ui.press({ key: 'context-handoff' })
+  await ui.unmount()
+  expect(w.writes).toHaveLength(1)
+  expect(slashed(w.writes[0]?.path)).toContain('C:/Users/t/.claude/zero-context/handoffs/')
 })
 
 test('a handoff the fork could not write clears nothing', async ($, on) => {
